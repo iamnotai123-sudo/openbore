@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openbore"
+version = "0.1.0"
+description = "Open-source engine for borehole classification, SPT analysis and stratigraphy (USCS, IS 1498, AGS4)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "AGPL-3.0-or-later"}
+dependencies = [
+  "pandas", "numpy", "scipy", "matplotlib", "plotly",
+  "geopandas", "pyproj", "openpyxl", "pyyaml",
+  "python-ags4", "reportlab", "ezdxf", "streamlit",
+]
+
+[project.optional-dependencies]
+bedrock = ["bedrock-ge"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
