@@ -5,6 +5,18 @@ from pyproj import Transformer
 from .models import GroundModel
 
 TOTAL_DEPTH = 12.0
+FINE_SAND_BASE = 10.4
+
+BH_DIA = [100, 100, 150, 100, np.nan, 150]
+BH_SAMPLER = ["standard", "standard", "no_liner", "standard", np.nan, "standard"]
+N_WITH_LAB_UNIT_WEIGHT = 3
+N_WITH_ROD_LENGTH = 2
+
+SILTY_SAND = dict(ll=24, pl=21, gravel_pct=5, sand_pct=70, fines_pct=25,
+                  d10=0.01, d30=0.08, d60=0.30)
+LEAN_CLAY = dict(ll=42, pl=20, gravel_pct=0, sand_pct=15, fines_pct=85)
+FINE_SAND = dict(ll=22, pl=20, gravel_pct=2, sand_pct=80, fines_pct=18,
+                 d10=0.008, d30=0.07, d60=0.18)
 
 
 def generate(seed: int = 42, n_boreholes: int = 6, spacing: float = 60.0,
@@ -30,30 +42,40 @@ def generate(seed: int = 42, n_boreholes: int = 6, spacing: float = 60.0,
         t1 = round(float(rng.uniform(1.8, 3.5)), 1)
         has_clay = i not in (2, 3)
         t2 = round(t1 + float(rng.uniform(2.0, 4.5)), 1) if has_clay else t1
-        layers = [(0.0, t1, "Silty SAND, brown, medium dense",
-                   dict(ll=24, pl=21, gravel_pct=5, sand_pct=70, fines_pct=25,
-                        d10=0.01, d30=0.08, d60=0.30), "sand")]
-        if has_clay:
-            layers.append((t1, t2, "Clayey SAND, yellowish brown, stiff",
-                           dict(ll=38, pl=19, gravel_pct=3, sand_pct=52,
-                                fines_pct=45, d10=0.002, d30=0.04, d60=0.22),
-                           "clay"))
-        layers.append((t2, TOTAL_DEPTH, "Weathered SANDSTONE, very dense",
-                       {}, "rock"))
-        for top, base, desc, props, _kind in layers:
-            lay_rows.append(dict(borehole_id=bid, from_depth=top,
-                                 to_depth=base, description=desc, **props))
 
+        layers = [(0.0, t1, "Silty SAND, brown, medium dense", SILTY_SAND, "sand", 17.5)]
+        if has_clay:
+            layers.append((t1, t2, "Lean CLAY with sand, grey-brown, stiff",
+                           LEAN_CLAY, "clay", 18.8))
+        layers.append((t2, FINE_SAND_BASE,
+                       "Silty fine SAND, grey, medium dense to dense, saturated",
+                       FINE_SAND, "sand", 19.0))
+        layers.append((FINE_SAND_BASE, TOTAL_DEPTH, "Weathered SANDSTONE, very dense",
+                       {}, "rock", 22.0))
+
+        lab = i < N_WITH_LAB_UNIT_WEIGHT
+        for top, base, desc, props, _kind, uw in layers:
+            row = dict(borehole_id=bid, from_depth=top, to_depth=base,
+                       description=desc, **props)
+            if lab:
+                row["unit_weight"] = uw
+            lay_rows.append(row)
+
+        dia = BH_DIA[i % len(BH_DIA)]
+        sampler = BH_SAMPLER[i % len(BH_SAMPLER)]
         for depth in np.arange(1.5, TOTAL_DEPTH + 0.01, 1.5):
-            kind = next(k for t, b, _, _, k in layers if t <= depth <= b)
+            kind = next(k for t, b, _d, _p, k, _u in layers if t <= depth <= b)
             if kind == "rock":
                 n, pen, ref = 50, int(rng.integers(40, 120)), 1
             else:
-                base_n = 6 + 2.5 * depth if kind == "sand" else 14 + 1.5 * depth
+                base_n = 6 + 2.5 * depth if kind == "sand" else 4 + 1.5 * depth
                 n = int(min(45, max(2, round(base_n + rng.normal(0, 1.5)))))
                 pen, ref = 450, 0
+            rod = round(float(depth) + 1.0, 1) if i < N_WITH_ROD_LENGTH else np.nan
             spt_rows.append(dict(borehole_id=bid, depth=round(float(depth), 1),
-                                 n_value=n, penetration_mm=pen, refusal=ref))
+                                 n_value=n, penetration_mm=pen, refusal=ref,
+                                 borehole_dia_mm=dia, sampler=sampler,
+                                 rod_length_m=rod))
 
     model = GroundModel(pd.DataFrame(bh_rows), pd.DataFrame(lay_rows),
                         pd.DataFrame(spt_rows), source="synthetic")

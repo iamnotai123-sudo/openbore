@@ -10,9 +10,10 @@ BOREHOLE_COLS = ["borehole_id", "x", "y", "ground_rl", "water_table_depth",
                  "water_strike_depth", "hammer_energy_ratio"]
 LAYER_COLS = ["borehole_id", "from_depth", "to_depth", "description",
               "ll", "pl", "gravel_pct", "sand_pct", "fines_pct",
-              "d10", "d30", "d60"]
-SPT_COLS = ["borehole_id", "depth", "n_value", "penetration_mm", "refusal"]
-_TEXT = {"borehole_id", "description"}
+              "d10", "d30", "d60", "unit_weight"]
+SPT_COLS = ["borehole_id", "depth", "n_value", "penetration_mm", "refusal",
+            "borehole_dia_mm", "sampler", "rod_length_m"]
+_TEXT = {"borehole_id", "description", "sampler"}
 
 
 def _normalise(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:

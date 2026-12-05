@@ -149,12 +149,14 @@ def test_is1498_gravel_sand_tie(kw, expected):
 
 def test_synthetic_layers_classify():
     layers = generate().layers
-    for system in ("uscs", "is1498"):
-        out = classify_layers(layers[layers.borehole_id == "BH01"], system)
-        assert out.symbol.tolist()[:2] == ["SM", "SC"]
-        assert pd.isna(out.symbol.iloc[2])
-    uscs_out = classify_layers(layers[layers.borehole_id == "BH01"], "uscs")
-    assert uscs_out.name.iloc[0] == "Silty sand"
+    bh01 = layers[layers.borehole_id == "BH01"]
+    out = classify_layers(bh01, "uscs")
+    assert out.symbol.tolist()[:3] == ["SM", "CL", "SM"]
+    assert pd.isna(out.symbol.iloc[3])
+    assert out.name.iloc[0] == "Silty sand"
+    assert out.name.iloc[1] == "Lean clay with sand"
+    out_is = classify_layers(bh01, "is1498")
+    assert out_is.symbol.tolist()[:3] == ["SM", "CI", "SM"]
 
 
 def test_unknown_system():
