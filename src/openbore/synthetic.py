@@ -31,7 +31,7 @@ def generate(seed: int = 42, n_boreholes: int = 6, spacing: float = 60.0,
         has_clay = i not in (2, 3)
         t2 = round(t1 + float(rng.uniform(2.0, 4.5)), 1) if has_clay else t1
         layers = [(0.0, t1, "Silty SAND, brown, medium dense",
-                   dict(ll=28, pl=22, gravel_pct=5, sand_pct=70, fines_pct=25,
+                   dict(ll=24, pl=21, gravel_pct=5, sand_pct=70, fines_pct=25,
                         d10=0.01, d30=0.08, d60=0.30), "sand")]
         if has_clay:
             layers.append((t1, t2, "Clayey SAND, yellowish brown, stiff",
