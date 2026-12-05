@@ -1,0 +1,17 @@
+borehole_id,from_depth,to_depth,description,ll,pl,gravel_pct,sand_pct,fines_pct,d10,d30,d60
+BH01,0.0,3.0,"Silty SAND, brown, medium dense",28.0,22.0,5.0,70.0,25.0,0.01,0.08,0.3
+BH01,3.0,5.2,"Clayey SAND, yellowish brown, stiff",38.0,19.0,3.0,52.0,45.0,0.002,0.04,0.22
+BH01,5.2,12.0,"Weathered SANDSTONE, very dense",,,,,,,,
+BH02,0.0,2.6,"Silty SAND, brown, medium dense",28.0,22.0,5.0,70.0,25.0,0.01,0.08,0.3
+BH02,2.6,5.2,"Clayey SAND, yellowish brown, stiff",38.0,19.0,3.0,52.0,45.0,0.002,0.04,0.22
+BH02,5.2,12.0,"Weathered SANDSTONE, very dense",,,,,,,,
+BH03,0.0,3.1,"Silty SAND, brown, medium dense",28.0,22.0,5.0,70.0,25.0,0.01,0.08,0.3
+BH03,3.1,12.0,"Weathered SANDSTONE, very dense",,,,,,,,
+BH04,0.0,2.4,"Silty SAND, brown, medium dense",28.0,22.0,5.0,70.0,25.0,0.01,0.08,0.3
+BH04,2.4,12.0,"Weathered SANDSTONE, very dense",,,,,,,,
+BH05,0.0,3.0,"Silty SAND, brown, medium dense",28.0,22.0,5.0,70.0,25.0,0.01,0.08,0.3
+BH05,3.0,5.8,"Clayey SAND, yellowish brown, stiff",38.0,19.0,3.0,52.0,45.0,0.002,0.04,0.22
+BH05,5.8,12.0,"Weathered SANDSTONE, very dense",,,,,,,,
+BH06,0.0,3.1,"Silty SAND, brown, medium dense",28.0,22.0,5.0,70.0,25.0,0.01,0.08,0.3
+BH06,3.1,6.8,"Clayey SAND, yellowish brown, stiff",38.0,19.0,3.0,52.0,45.0,0.002,0.04,0.22
+BH06,6.8,12.0,"Weathered SANDSTONE, very dense",,,,,,,,
