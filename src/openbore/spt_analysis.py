@@ -19,13 +19,14 @@ REFUSAL_NOTE = "Refusal: N60 is a lower bound; correlations not computed"
 REFUSAL_BOUND_NOTE = "Refusal: N taken as recorded (lower bound); results are minimum values"
 UNCLASSIFIED_NOTE = "Layer not classified (e.g. rock): no correlations computed"
 GRAVEL_NOTE = "Sand correlations applied to gravelly soil; use with caution"
+CU_METHODS = ("lowest", "hara", "terzaghi_peck", "stroud")
 
 COLUMNS = [
     "borehole_id", "depth", "layer_symbol", "group", "refusal", "n_field",
     "ce", "cb", "cr", "cs", "n60", "gamma", "gamma_source", "sigma_v_eff",
     "below_wt", "cn", "n1_60", "dilatancy", "n_design", "phi", "dr", "vs",
-    "cu", "ucs", "qa_settlement", "qa_shear", "qa_allowable", "qa_governing",
-    "notes",
+    "cu_hara", "cu_terzaghi_peck", "cu_stroud", "cu_basis", "cu", "ucs",
+    "qa_settlement", "qa_shear", "qa_allowable", "qa_governing", "notes",
 ]
 
 
@@ -40,7 +41,7 @@ class SPTOptions:
     phi_method: str = "hatanaka_uchida"
     dr_method: str = "meyerhof_60"
     vs_soil: str = "all"
-    cu_method: str = "hara"
+    cu_method: str = "lowest"
     qa_sand_method: str = "bowles"
     qa_clay_method: str = "is6403"
     refusal: str = "skip"
@@ -71,6 +72,14 @@ def estimate_unit_weight(n60_value: float, group: str) -> float:
         if n60_value < limit:
             return value
     return top
+
+
+def _cu_estimates(n60_value: float, pi) -> dict:
+    est = {"hara": spt.cu_hara(n60_value),
+           "terzaghi_peck": spt.cu_terzaghi_peck(n60_value)}
+    if pd.notna(pi):
+        est["stroud"] = spt.cu_stroud(n60_value, float(pi))
+    return est
 
 
 def total_stress(z: float, segments, default_gamma: float):
@@ -130,6 +139,8 @@ def analyse_spt(model: GroundModel, options: SPTOptions | None = None) -> pd.Dat
         raise ValueError(f"cn_method must be one of {tuple(spt.CN_INFO)}")
     if opt.vs_soil not in ("all", "sand", "clay", "auto"):
         raise ValueError("vs_soil must be 'all', 'sand', 'clay' or 'auto'")
+    if opt.cu_method not in CU_METHODS:
+        raise ValueError(f"cu_method must be one of {CU_METHODS}")
 
     layers = model.layers.reset_index(drop=True)
     cls = classify_layers(layers, opt.classification)
@@ -258,15 +269,26 @@ def analyse_spt(model: GroundModel, options: SPTOptions | None = None) -> pd.Dat
                     n60_d = spt.dilatancy_correction(res.value, flag)
                     pi = lay.loc[li, "ll"] - lay.loc[li, "pl"]
                     vs_soil = "clay" if opt.vs_soil == "auto" else opt.vs_soil
-                    cu = None
-                    if opt.cu_method == "stroud" and pd.isna(pi):
-                        notes.append("PI missing; Stroud cu not computed")
+                    est = _cu_estimates(n60_d, pi)
+                    nan = float("nan")
+                    row.update(cu_hara=est["hara"],
+                               cu_terzaghi_peck=est["terzaghi_peck"],
+                               cu_stroud=est.get("stroud", nan))
+                    cu, basis = None, None
+                    if opt.cu_method == "lowest":
+                        basis = min(est, key=est.get)
+                        cu = est[basis]
+                        if "stroud" not in est:
+                            notes.append("PI missing; Stroud not available, lowest of "
+                                         "the other two methods used")
+                    elif opt.cu_method in est:
+                        basis, cu = opt.cu_method, est[opt.cu_method]
                     else:
-                        cu = spt.cu_from_n60(n60_d, opt.cu_method, pi)
+                        notes.append("PI missing; Stroud cu not computed")
                     row.update(dilatancy=flag, n_design=n60_d,
                                vs=spt.vs_imai_tonouchi(row["n_field"], vs_soil))
                     if cu is not None:
-                        row.update(cu=cu, ucs=spt.ucs_from_cu(cu))
+                        row.update(cu=cu, cu_basis=basis, ucs=spt.ucs_from_cu(cu))
                         if in_zone:
                             row["qa_allowable"] = spt.qa_clay(cu, f, opt.qa_clay_method)
                             row["qa_governing"] = "bearing (undrained)"

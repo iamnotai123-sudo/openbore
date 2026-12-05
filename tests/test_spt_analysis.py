@@ -90,7 +90,9 @@ def test_clay_row():
     assert r.n60 == pytest.approx(12.0)
     assert r.gamma == 17.5 and r.gamma_source == "estimated"
     assert not bool(r.dilatancy)
-    assert r.cu == pytest.approx(spt.cu_hara(12.0))
+    assert r.cu == pytest.approx(min(spt.cu_hara(12.0), spt.cu_terzaghi_peck(12.0),
+                                     spt.cu_stroud(12.0, 20.0)))
+    assert r.cu_basis == "stroud"
     assert r.ucs == pytest.approx(2 * r.cu)
     assert spt.CLAY_NOTE in r.notes
     assert np.isnan(r.phi)
