@@ -60,7 +60,7 @@ def _scale_bar(ax: Axes) -> None:
     x0, x1 = ax.get_xlim()
     y0, y1 = ax.get_ylim()
     length = _nice_length(x1 - x0)
-    bx = x0 + 0.05 * (x1 - x0)
+    bx = x1 - 0.05 * (x1 - x0) - length
     by = y0 + 0.05 * (y1 - y0)
     ax.plot([bx, bx + length], [by, by], color="k", lw=3, solid_capstyle="butt", zorder=5)
     label = f"{length / 1000:g} km" if length >= 1000 else f"{length:g} m"
@@ -169,7 +169,7 @@ def plot_plan_map(
     if basemap is not None and basemap is not False:
         attribution = _add_basemap(ax, gdf.crs, basemap)
 
-    use_color = color_by and color_by in gdf.columns and gdf[color_by].notna().any()
+    use_color = color_by and color_by in gdf.columns and gdf[color_by].nunique(dropna=True) > 1
     if use_color:
         sc = ax.scatter(xs, ys, c=gdf[color_by], cmap="viridis_r", s=70, edgecolor="k", zorder=4)
         cb = fig.colorbar(sc, ax=ax, shrink=0.8)

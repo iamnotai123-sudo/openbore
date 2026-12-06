@@ -90,3 +90,8 @@ def test_existing_axes_used(model):
     fig, ax = plt.subplots()
     out = plot_plan_map(model, ax=ax)
     assert out is fig
+
+
+def test_no_colorbar_when_values_constant(model):
+    fig = plot_plan_map(model)
+    assert len(fig.axes) == 1
