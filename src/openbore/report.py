@@ -106,8 +106,8 @@ def _tbl(data, widths, header=True, font=6.5, zebra=True):
         ("FONTSIZE", (0, 0), (-1, -1), font),
         ("GRID", (0, 0), (-1, -1), 0.25, GRID),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 1.6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.6),
+        ("TOPPADDING", (0, 0), (-1, -1), 1.1),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.1),
         ("LEFTPADDING", (0, 0), (-1, -1), 2.5),
         ("RIGHTPADDING", (0, 0), (-1, -1), 2.5),
     ]
@@ -260,6 +260,10 @@ def _keep_col(df, key):
     return bool(s.notna().any())
 
 
+def _cellstr(c):
+    return c.getPlainText() if hasattr(c, "getPlainText") else str(c)
+
+
 def _spt_block(sp, S, width):
     if sp.empty:
         return [_p("No SPT results for this borehole.", S["small"])]
@@ -270,7 +274,8 @@ def _spt_block(sp, S, width):
         ref = ""
         note = d.get("notes")
         if isinstance(note, str) and note.strip():
-            ref = str(notes_map.setdefault(note, len(notes_map) + 1))
+            parts = [x.strip() for x in note.split(";") if x.strip()]
+            ref = ",".join(str(notes_map.setdefault(x, len(notes_map) + 1)) for x in parts)
         row = []
         for key, _h, nd in cols:
             v = d.get(key)
@@ -278,18 +283,23 @@ def _spt_block(sp, S, width):
                 txt = _f(v, 0) + ("*" if d.get("refusal") in (1, True) else "")
             else:
                 txt = _f(v, nd if nd is not None else 0)
+            if key != "n_field" and len(txt) > 5 and any(ch.isalpha() for ch in txt):
+                txt = _p(txt, S["cell"])
             row.append(txt)
         row.append(ref or DASH)
         rows.append(row)
     header = [c[1] for c in cols] + ["Note"]
-    w = width / len(header)
-    widths = [w] * len(header)
+    def _weight(i):
+        words = _cellstr(header[i]).split() + [x for r in rows for x in _cellstr(r[i]).split()]
+        return max(4, min(11, max(len(x) for x in words)))
+
+    weights = [_weight(i) for i in range(len(header))]
+    widths = [width * x / sum(weights) for x in weights]
     tbl = _tbl([header] + rows, widths, font=6.3)
     out = [tbl]
     if notes_map:
         out.append(Spacer(1, 3))
-        for text, n in notes_map.items():
-            out.append(_p(f"[{n}] {text}", S["tiny"]))
+        out.append(_p("   ".join(f"[{n}] {t}." for t, n in notes_map.items()), S["tiny"]))
     out.append(Spacer(1, 2))
     out.append(_p(
         "* refusal (N of 50 or more for less than 450 mm penetration). N design = (N1)60 for "
@@ -350,12 +360,8 @@ def _hole_page(bid, model, spt, cls, issues, bhs, depths, fig_log, S, AW):
                              ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
 
     n_ref = int((sp["refusal"].fillna(0) > 0).sum()) if "refusal" in sp else 0
-    collar = _kv([
-        ["Easting (m)", f"{r['x']:.2f}"],
-        ["Northing (m)", f"{r['y']:.2f}"],
+    collar_rows = [
         ["CRS", str(getattr(model, "crs", DASH))],
-        ["Ground RL (m)", f"{gl:.2f}"],
-        ["Final depth (m)", _f(total)],
         ["Base RL (m)", _f(gl - total if pd.notna(total) else np.nan, 2)],
         ["Water table depth (m)", _f(wt)],
         ["Water table RL (m)", _f(gl - wt if pd.notna(wt) else np.nan, 2)],
@@ -363,7 +369,11 @@ def _hole_page(bid, model, spt, cls, issues, bhs, depths, fig_log, S, AW):
         ["Hammer energy ratio (%)", _f(r.get("hammer_energy_ratio", np.nan), 0)],
         ["Layers logged", str(len(lay))],
         ["SPT tests (refusals)", f"{len(sp)} ({n_ref})"],
-    ], [112, 208])
+    ]
+    collar = Table([[_kv(collar_rows[:4], [105, 90]), _kv(collar_rows[4:], [105, 90])]],
+                   colWidths=[205, 205])
+    collar.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
 
     mine = issues[issues["borehole_id"].astype(str) == str(bid)] if not issues.empty else issues
     if mine.empty:
@@ -376,8 +386,8 @@ def _hole_page(bid, model, spt, cls, issues, bhs, depths, fig_log, S, AW):
         if len(mine) > 5:
             iss.append(_p(f"... and {len(mine) - 5} more.", S["tiny"]))
 
-    right = [collar, Spacer(1, 5), _img(_locator_png(bhs, bid), 320, 125), Spacer(1, 4)] + iss
-    top = Table([[_img(fig_log, 410, 300), right]], colWidths=[420, AW - 420])
+    right = [collar, Spacer(1, 5), _img(_locator_png(bhs, bid), 230, 90), Spacer(1, 4)] + iss
+    top = Table([[_img(fig_log, 273, 199), right]], colWidths=[283, AW - 283])
     top.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
 
     us = _lookup(model.layers, cls["uscs"])
@@ -558,6 +568,15 @@ def build_report(model, path="report.pdf", *, project="Geotechnical borehole rep
     assert len(pages) == total_pages
     story = []
     for i, pg in enumerate(pages):
+        import warnings
+        need = 0
+        for f in pg:
+            try:
+                need += f.wrap(AW, AH)[1]
+            except AttributeError:
+                pass
+        if need > AH / 0.9:
+            warnings.warn(f"report page content shrunk to {AH / need:.0%}")
         story.append(KeepInFrame(AW, AH, pg, mode="shrink"))
         if i < len(pages) - 1:
             story.append(PageBreak())
