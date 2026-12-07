@@ -18,6 +18,10 @@ DEFAULT_GAMMA_NOTE = "No tests in layer; default unit weight used"
 REFUSAL_NOTE = "Refusal: N60 is a lower bound; correlations not computed"
 REFUSAL_BOUND_NOTE = "Refusal: N taken as recorded (lower bound); results are minimum values"
 UNCLASSIFIED_NOTE = "Layer not classified (e.g. rock): no correlations computed"
+MISSING_LIMITS_NOTE = (
+    "Not classified: LL and PL of the fines are needed{fines}. "
+    "Add Atterberg limits for this layer (AGS4 LLPL group) and re-run"
+)
 GRAVEL_NOTE = "Sand correlations applied to gravelly soil; use with caution"
 CU_METHODS = ("lowest", "hara", "terzaghi_peck", "stroud")
 
@@ -48,6 +52,17 @@ class SPTOptions:
     footing: Footing = field(default_factory=Footing)
     gamma_default: float = 18.0
     gamma_water: float = 9.81
+
+
+def _unclassified_note(layer) -> str:
+    """Explain why a layer is unclassified; prompt for LL/PL when that is the cause."""
+    if layer is not None:
+        reason = layer.get("class_note")
+        if isinstance(reason, str) and "LL and PL" in reason:
+            fines = layer.get("fines_pct")
+            detail = f" (fines {fines:.0f}%)" if pd.notna(fines) else ""
+            return MISSING_LIMITS_NOTE.format(fines=detail)
+    return UNCLASSIFIED_NOTE
 
 
 def soil_group(symbol) -> str:
@@ -144,7 +159,8 @@ def analyse_spt(model: GroundModel, options: SPTOptions | None = None) -> pd.Dat
 
     layers = model.layers.reset_index(drop=True)
     cls = classify_layers(layers, opt.classification)
-    layers = layers.assign(symbol=cls["symbol"].to_numpy())
+    layers = layers.assign(symbol=cls["symbol"].to_numpy(),
+                           class_note=cls["notes"].to_numpy())
     layers["group"] = [soil_group(s) for s in layers["symbol"]]
     rows = []
 
@@ -232,7 +248,7 @@ def analyse_spt(model: GroundModel, options: SPTOptions | None = None) -> pd.Dat
             if is_refusal:
                 notes.append(REFUSAL_NOTE if opt.refusal == "skip" else REFUSAL_BOUND_NOTE)
             if group == "unclassified":
-                notes.append(UNCLASSIFIED_NOTE)
+                notes.append(_unclassified_note(None if li is None else lay.loc[li]))
 
             run = group != "unclassified" and not (is_refusal and opt.refusal == "skip")
             if run:
