@@ -9,11 +9,28 @@ description = "Open-source engine for borehole classification, SPT analysis and 
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "AGPL-3.0-or-later"}
+authors = [{name = "Aadhi Imran"}]
+keywords = ["geotechnical", "borehole", "SPT", "AGS4", "USCS", "IS 1498"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering",
+]
 dependencies = [
   "pandas", "numpy", "scipy", "matplotlib", "plotly",
   "geopandas", "pyproj", "openpyxl", "pyyaml",
   "python-ags4", "reportlab", "ezdxf",
 ]
+
+[project.urls]
+Homepage = "https://boresight.streamlit.app/"
+Repository = "https://github.com/iamnotai123-sudo/openbore"
+Issues = "https://github.com/iamnotai123-sudo/openbore/issues"
 
 [project.optional-dependencies]
 bedrock = ["bedrock-ge"]

@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "openbore"
+type: software
+version: 0.1.0
+date-released: 2026-12-07
+license: AGPL-3.0-or-later
+repository-code: "https://github.com/iamnotai123-sudo/openbore"
+authors:
+  - family-names: "Imran"
+    given-names: "Aadhi"
