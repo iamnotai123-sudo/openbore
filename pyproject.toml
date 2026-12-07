@@ -12,13 +12,14 @@ license = {text = "AGPL-3.0-or-later"}
 dependencies = [
   "pandas", "numpy", "scipy", "matplotlib", "plotly",
   "geopandas", "pyproj", "openpyxl", "pyyaml",
-  "python-ags4", "reportlab", "ezdxf", "streamlit",
+  "python-ags4", "reportlab", "ezdxf",
 ]
 
 [project.optional-dependencies]
 bedrock = ["bedrock-ge"]
-dev = ["pytest", "ruff", "pypdf"]
+dev = ["pytest", "ruff", "pypdf", "streamlit"]
 map = ["contextily"]
+app = ["streamlit"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
