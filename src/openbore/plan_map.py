@@ -147,7 +147,7 @@ def plot_plan_map(
     pad_y = max(np.ptp(ys) * 0.15, 20.0)
     ax.set_xlim(xs.min() - pad_x, xs.max() + pad_x)
     ax.set_ylim(ys.min() - pad_y, ys.max() + pad_y)
-    ax.set_aspect("equal", adjustable="datalim")
+    ax.set_aspect("equal", adjustable="box")
 
     if section:
         by_label = gdf.set_index("bh_label")
