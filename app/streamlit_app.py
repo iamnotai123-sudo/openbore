@@ -7,8 +7,6 @@ import zipfile
 from dataclasses import asdict
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
@@ -64,7 +62,17 @@ def csv_bytes(df: pd.DataFrame) -> bytes:
     return df.to_csv(index=False).encode()
 
 
+INFO_KEYS = ("Summary of data", "Metadata")
+
+
+def real_ags_issues(errs):
+    if isinstance(errs, dict):
+        return {k: v for k, v in errs.items() if k not in INFO_KEYS}
+    return errs
+
+
 def count_ags_issues(errs) -> int:
+    errs = real_ags_issues(errs)
     if isinstance(errs, dict):
         return sum(len(v) for v in errs.values())
     try:
@@ -223,7 +231,7 @@ with tabs[0]:
         (st.warning if n else st.success)(f"AGS4 format check: {n} issue(s).")
         if n:
             with st.expander("AGS4 check details"):
-                st.write(ags_errors)
+                st.write(real_ags_issues(ags_errors))
     st.dataframe(model.boreholes, use_container_width=True)
 
 with tabs[1]:
