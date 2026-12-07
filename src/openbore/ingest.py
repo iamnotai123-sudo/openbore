@@ -100,6 +100,11 @@ def load_ags4(file, crs="EPSG:32643") -> tuple[GroundModel, list]:
         w = _ags_clean(tables["WSTG"], ["WSTG_DPTH"])
         first = w.groupby("LOCA_ID")["WSTG_DPTH"].min()
         bh["water_strike_depth"] = bh["borehole_id"].map(first)
+    if "WSTD" in tables and {"WSTD_NMIN", "WSTD_POST"} <= set(tables["WSTD"].columns):
+        d = _ags_clean(tables["WSTD"], ["WSTD_NMIN", "WSTD_POST"])
+        d = d.dropna(subset=["WSTD_POST"]).sort_values("WSTD_NMIN")
+        level = d.groupby("LOCA_ID")["WSTD_POST"].last()
+        bh["water_table_depth"] = bh["borehole_id"].map(level)
     if ispt is not None and "ISPT_ERAT" in ispt.columns:
         energy = ispt.groupby("LOCA_ID")["ISPT_ERAT"].mean()
         bh["hammer_energy_ratio"] = bh["borehole_id"].map(energy)
