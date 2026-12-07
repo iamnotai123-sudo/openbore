@@ -17,9 +17,8 @@ dependencies = [
 
 [project.optional-dependencies]
 bedrock = ["bedrock-ge"]
-dev = ["pytest", "ruff", "pypdf", "streamlit"]
+dev = ["pytest", "ruff", "pypdf"]
 map = ["contextily"]
-app = ["streamlit"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
